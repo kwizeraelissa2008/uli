@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ULI Demo — Universal Language Intelligence (Single File)</title>
+<style>
+  :root{
+    --bg:#f3f6f9;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --accent:#0ea5a4;
+    --accent-2:#3b82f6;
+    --surface:#eef2f7;
+    --danger:#ef4444;
+    --glass: rgba(255,255,255,0.6);
+  }
+  .dark{
+    --bg:#0b1020;
+    --card:#0f1724;
+    --muted:#9ca3af;
+    --accent:#06b6d4;
+    --accent-2:#2563eb;
+    --surface:#0b1220;
+    --danger:#fb7185;
+    --glass: rgba(255,255,255,0.03);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:linear-gradient(180deg,var(--bg), #e9eef6);
+    color: #0f1724;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    transition: background .25s ease, color .25s ease;
+  }
+  .dark body{ color: #e6eef8; }
+
+  /* Layout */
+  .app {
+    display:grid;
+    grid-template-columns: 340px 1fr;
+    height:100vh;
+    gap:18px;
+    padding:18px;
+    align-items:stretch;
+  }
+
+  /* Responsive */
+  @media (max-width:900px){
+    .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding:12px; }
+    .sidebar { order:2 }
+    .main { order:1; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background:var(--card);
+    border-radius:14px;
+    padding:16px;
+    box-shadow: 0 6px 20px rgba(12,18,30,0.06);
+    display:flex; flex-direction:column; gap:12px;
+    min-height:0;
+    transition: transform .28s ease, opacity .25s ease;
+  }
+  .brand { display:flex; gap:12px; align-items:center; }
+  .logo {
+    width:54px;height:54px;border-radius:12px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:20px;
+  }
+  .title { font-weight:700; font-size:18px; }
+  .subtitle { font-size:12px; color:var(--muted) }
+
+  .profile {
+    display:flex; gap:10px; align-items:center; margin-top:6px;
+  }
+  .avatar { width:46px;height:46px;border-radius:10px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:22px }
+  .user-info { display:flex;flex-direction:column }
+  .user-name { font-weight:600 }
+  .user-lang { color:var(--muted); font-size:12px }
+
+  .search {
+    display:flex; gap:8px; align-items:center; margin-top:6px;
+  }
+  .search input{
+    flex:1;padding:10px;border-radius:10px;border:1px solid rgba(10,20,40,0.06);
+    background:transparent; outline:none;
+  }
+
+  .chats { overflow:auto; padding-right:6px; margin-top:8px; display:flex; flex-direction:column; gap:8px }
+  .chat-item { display:flex; gap:10px; align-items:center; padding:10px;border-radius:10px; cursor:pointer; transition: background .18s ease; }
+  .chat-item:hover { background:rgba(0,0,0,0.03) }
+  .chat-item.active { background: linear-gradient(90deg, rgba(14,165,164,0.12), rgba(59,130,246,0.06)); }
+  .chat-item .mini-avatar{ width:44px;height:44px;border-radius:8px;background:var(--surface);display:flex;align-items:center;justify-content:center }
+  .chat-meta { flex:1; min-width:0 }
+  .chat-name { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .chat-last { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+
+  /* Main */
+  .main {
+    display:flex; flex-direction:column; gap:12px;
+  }
+
+  .panel {
+    background:var(--card);
+    border-radius:14px;
+    padding:12px;
+    box-shadow: 0 6px 20px rgba(12,18,30,0.06);
+    min-height:0;
+  }
+
+  /* Flow pages (welcome, setup, chat, doc, call) */
+  .flow {
+    position:relative; overflow:hidden; height:100%;
+  }
+  .page {
+    position:absolute; inset:0; padding:18px; transition: transform .42s cubic-bezier(.2,.9,.3,1), opacity .3s ease;
+    display:flex; flex-direction:column; gap:12px;
+  }
+  .page.hidden { transform: translateY(12px) scale(.99); opacity:0; pointer-events:none; }
+  .page.visible { transform: none; opacity:1; pointer-events:auto; }
+
+  /* Welcome */
+  .welcome-hero { display:flex; gap:18px; align-items:center }
+  .welcome-left { flex:1 }
+  .welcome-right { width:340px; }
+
+  .big-emoji { font-size:56px; margin-bottom:6px; }
+  .guide-list { margin-top:8px; display:flex;flex-direction:column; gap:8px; color:var(--muted); font-size:14px }
+
+  .btn { background:var(--accent); color:white; border-radius:10px; padding:10px 14px; font-weight:600; border:none }
+  .btn.secondary { background:transparent; color:var(--accent-2); border:1px solid rgba(10,20,40,0.06) }
+
+  /* Language Suggest Banner */
+  .lang-banner {
+    position:fixed; top:22px; left:50%; transform:translateX(-50%); background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:white; padding:10px 14px;border-radius:12px;
+    box-shadow: 0 8px 30px rgba(14,165,164,0.12); z-index:90; display:flex; gap:10px; align-items:center;
+  }
+  .lang-banner.small { font-size:13px; padding:8px 12px }
+
+  /* Chat window */
+  .chat-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 12px; border-radius:10px; background:linear-gradient(90deg, rgba(0,0,0,0.02), transparent) }
+  .chat-h-left { display:flex; gap:12px; align-items:center }
+  .conversation { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; overflow:auto; padding:12px; }
+  .messages { display:flex; flex-direction:column; gap:10px }
+  .msg {
+    max-width:70%; padding:10px 12px; border-radius:12px; position:relative; transition: transform .18s ease, box-shadow .18s ease;
+    box-shadow: 0 6px 18px rgba(10,20,40,0.04);
+  }
+  .msg:hover { transform: translateY(-4px) }
+  .msg.me { background: linear-gradient(180deg,var(--accent), var(--accent-2)); color:white; align-self:flex-end; border-bottom-right-radius:4px }
+  .msg.them { background:var(--surface); color:var(--muted); align-self:flex-start; border-bottom-left-radius:4px }
+
+  .msg .meta { font-size:11px; color:rgba(255,255,255,0.85); opacity:0.9; margin-top:6px; }
+  .msg .meta.them { color:var(--muted) }
+
+  .translation { margin-top:8px; font-size:13px; color:rgba(255,255,255,0.95); opacity:0.95 }
+  .translation.them { color:var(--muted); background:transparent; opacity:0.9 }
+
+  .lang-pill { font-size:11px; padding:4px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:white; display:inline-block; margin-left:8px; }
+
+  /* Input area */
+  .composer { display:flex; gap:8px; padding:12px; align-items:center }
+  .composer textarea { flex:1; min-height:48px; max-height:140px; resize:none; padding:10px;border-radius:10px;border:1px solid rgba(10,20,40,0.06); background:transparent; outline:none }
+  .icon-btn { background:transparent; border:1px solid rgba(10,20,40,0.04); padding:8px 10px; border-radius:10px; cursor:pointer }
+  .smart-suggestions { display:flex; gap:8px; padding:8px 12px; flex-wrap:wrap }
+
+  .suggestion { background:rgba(14,165,164,0.08); color:var(--accent); padding:8px 12px; border-radius:999px; cursor:pointer; font-weight:600 }
+
+  /* Call popup */
+  .call-popup {
+    position:fixed; right:26px; bottom:26px; width:360px; border-radius:12px; padding:12px; background:var(--card); box-shadow:0 14px 40px rgba(10,20,40,0.12); z-index:90; display:flex; flex-direction:column; gap:10px;
+  }
+  .call-controls { display:flex; gap:8px; justify-content:center }
+  .call-btn { padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid rgba(10,20,40,0.04); cursor:pointer }
+
+  /* Settings & Doc panel (slide overs) */
+  .panel-side {
+    position:fixed; top:80px; right:18px; width:360px; max-height:70vh; overflow:auto; border-radius:12px; padding:14px; background:var(--card); box-shadow:0 18px 60px rgba(10,20,40,0.12); z-index:999; display:none;
+  }
+  .panel-side.show { display:block }
+
+  /* Document split */
+  .doc-split { display:flex; gap:10px }
+  .doc-block { flex:1; min-height:160px; border-radius:8px; padding:10px; border:1px dashed rgba(10,20,40,0.06); background:linear-gradient(180deg, rgba(250,250,250,0.8), transparent) }
+
+  /* Animated notification */
+  .toast {
+    position:fixed; left:50%; transform:translateX(-50%); top:22px; background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:white; padding:10px 14px; border-radius:10px; box-shadow:0 12px 30px rgba(14,165,164,0.12); z-index:999; display:none;
+  } .toast.show { display:block; animation:toastIn .5s ease; }
+  @keyframes toastIn { from { transform: translate(-50%, -8px); opacity:0 } to { transform: translate(-50%,0); opacity:1 } }
+
+  /* small helpers */
+  .muted { color:var(--muted); font-size:13px }
+  .row { display:flex; gap:8px; align-items:center }
+  .tiny { font-size:12px }
+  .divider { height:1px; background:rgba(0,0,0,0.04); margin:8px 0 }
+
+  /* tutorial bubble */
+  .bubble {
+    position:fixed; left:20px; bottom:20px; z-index:1000; background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:white; padding:10px 14px;border-radius:12px; box-shadow:0 12px 36px rgba(59,130,246,0.12); display:none;
+  }
+  .bubble.show { display:block; animation:fade 0.2s ease; }
+  @keyframes fade { from {opacity:0; transform: translateY(6px)} to {opacity:1; transform:none} }
+
+</style>
+</head>
+<body>
+
+<div id="root" class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" aria-label="sidebar">
+    <div class="brand">
+      <div class="logo">ULI</div>
+      <div>
+        <div class="title">ULI Demo</div>
+        <div class="subtitle">Universal Language Intelligence</div>
+      </div>
+    </div>
+
+    <div class="profile">
+      <div class="avatar" id="avatar">🧑</div>
+      <div class="user-info">
+        <div class="user-name" id="userName">Guest</div>
+        <div class="user-lang tiny" id="userLang">English</div>
+      </div>
+    </div>
+
+    <div class="search">
+      <input id="chatSearch" placeholder="Search chats..." />
+    </div>
+
+    <div class="chats" id="chatList" role="list">
+      <!-- Chat items injected here -->
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:auto;align-items:center;">
+      <button class="btn" id="startFlowBtn">Start Demo</button>
+      <button class="btn secondary" id="settingsBtn">Settings</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="panel flow">
+
+      <!-- PAGE: Welcome -->
+      <section id="page-welcome" class="page visible">
+        <div style="display:flex;gap:18px;align-items:center;">
+          <div class="welcome-left">
+            <div class="big-emoji">🌐</div>
+            <h1 style="margin:0;font-size:22px">Welcome to the ULI Demo</h1>
+            <p class="muted" style="max-width:640px">
+              Universal Language Intelligence (ULI) showcases real-time translation, smart replies, voice & video call transcription, document translation, and user preferences — all mock-simulated in this demo.
+            </p>
+            <div class="guide-list">
+              <div>• Demo: step-by-step flow with interactive UI</div>
+              <div>• Language assistance: toggle or skip</div>
+              <div>• Document translation + side-by-side preview</div>
+              <div>• Call demo with live (mock) transcription</div>
+            </div>
+
+            <div style="margin-top:14px; display:flex; gap:10px;">
+              <button class="btn" id="welcomeEnableBtn">Enable Language Assistance</button>
+              <button class="btn secondary" id="welcomeSkipBtn">Skip</button>
+              <button style="margin-left:auto" class="btn secondary" id="guideNextBtn">Next →</button>
+            </div>
+          </div>
+
+          <div class="welcome-right">
+            <div style="background:linear-gradient(135deg,var(--accent),var(--accent-2)); padding:14px; border-radius:12px; color:white;">
+              <h3 style="margin:0 0 6px 0">Quick Demo Tour</h3>
+              <ol style="margin:0 0 8px 18px; padding:0; font-size:14px">
+                <li>Enable translations</li>
+                <li>Try chat with Smart Replies</li>
+                <li>Open Document Translation</li>
+                <li>Start Call Demo</li>
+              </ol>
+              <div class="muted tiny">Tip: Toggle theme & privacy in Settings</div>
+            </div>
+            <div style="margin-top:12px; padding:12px; border-radius:10px; background:var(--surface); color:var(--muted);">
+              <div style="font-weight:700">Detected language</div>
+              <div id="detectedLang" class="muted tiny">English (en)</div>
+              <div style="margin-top:8px;">
+                <button class="btn" id="enableSuggestBtn">Enable translations</button>
+                <button class="btn secondary" id="laterSuggestBtn">Later</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE: Language Setup -->
+      <section id="page-setup" class="page hidden">
+        <h2 style="margin:0 0 6px 0">Language Assistance Setup</h2>
+        <p class="muted">Pick your default language and preferences for translation & speech.</p>
+
+        <div style="display:flex;gap:12px;align-items:center;">
+          <label style="min-width:130px">Default language</label>
+          <select id="setupDefaultLang">
+            <option value="en">English 🇬🇧</option>
+            <option value="es">Spanish 🇪🇸</option>
+            <option value="fr">French 🇫🇷</option>
+            <option value="de">German 🇩🇪</option>
+            <option value="hi">Hindi 🇮🇳</option>
+          </select>
+        </div>
+
+        <div style="display:flex;gap:12px;align-items:center;margin-top:8px;">
+          <label style="min-width:130px">Auto-detect</label>
+          <input type="checkbox" id="setupAutoDetect" checked />
+        </div>
+
+        <div style="display:flex;gap:12px;align-items:center;margin-top:8px;">
+          <label style="min-width:130px">TTS voice (mock)</label>
+          <select id="setupTTS">
+            <option>Voice 1</option>
+            <option>Voice 2</option>
+          </select>
+        </div>
+
+        <div style="margin-top:auto;display:flex;gap:8px;">
+          <button class="btn" id="setupNextBtn">Continue to Chat →</button>
+          <button class="btn secondary" id="setupBackBtn">Back</button>
+        </div>
+      </section>
+
+      <!-- PAGE: Chat -->
+      <section id="page-chat" class="page hidden">
+        <div class="chat-header">
+          <div class="chat-h-left">
+            <div class="mini-avatar" id="convAvatar">👥</div>
+            <div>
+              <div style="font-weight:700" id="convTitle">Select a chat</div>
+              <div class="muted tiny" id="convSubtitle">ULI ready</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <button class="icon-btn" id="openDocBtn">📄 Document</button>
+            <button class="icon-btn" id="callBtn">📞 Call Demo</button>
+            <button class="icon-btn" id="toggleTransBtn">Toggle Translations</button>
+          </div>
+        </div>
+
+        <div class="conversation" id="conversation">
+          <div class="messages" id="messagesList">
+            <!-- messages -->
+          </div>
+        </div>
+
+        <div class="panel" style="padding:10px;">
+          <div class="smart-suggestions" id="smartSuggestions" aria-hidden="false">
+            <!-- suggestion buttons -->
+          </div>
+
+          <div class="composer" style="margin-top:8px;">
+            <button class="icon-btn" id="micBtn">🎤</button>
+            <textarea id="composerInput" placeholder="Type a message..."></textarea>
+            <button class="icon-btn" id="attachBtn">📎</button>
+            <button class="icon-btn" id="emojiBtn">😊</button>
+            <button class="btn" id="sendBtn">Send</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE: Document -->
+      <section id="page-doc" class="page hidden">
+        <h3 style="margin:0 0 8px 0">Document & Web Translation</h3>
+        <div class="doc-split">
+          <div class="doc-block">
+            <div style="font-weight:700;margin-bottom:8px">Upload / Original</div>
+            <input type="file" id="docUpload" accept=".txt,.md,.pdf,.docx" />
+            <div id="docOriginal" style="margin-top:8px; white-space:pre-wrap; font-size:13px; color:var(--muted)">No document loaded</div>
+          </div>
+
+          <div class="doc-block">
+            <div style="font-weight:700;margin-bottom:8px">Translation (mock)</div>
+            <div id="docTranslated" style="margin-top:8px; white-space:pre-wrap; font-size:13px; color:var(--muted)">No document translated</div>
+          </div>
+        </div>
+        <div style="margin-top:10px; display:flex; gap:8px;">
+          <button class="btn" id="docCopyBtn">Copy Translation</button>
+          <button class="btn secondary" id="docExportBtn">Export (mock)</button>
+          <button class="btn secondary" id="docBackBtn">Back to Chat</button>
+        </div>
+      </section>
+
+      <!-- PAGE: Call -->
+      <section id="page-call" class="page hidden">
+        <h3 style="margin:0 0 6px 0">Call Demo — Live Transcription & Translation (mock)</h3>
+        <div class="muted tiny">Change participant languages below to see different mock translations.</div>
+
+        <div style="display:flex; gap:12px; margin-top:12px;">
+          <div style="flex:1">
+            <div style="font-weight:700">You</div>
+            <select id="callLangYou">
+              <option value="en">English</option>
+              <option value="es">Spanish</option>
+              <option value="fr">French</option>
+            </select>
+          </div>
+          <div style="flex:1">
+            <div style="font-weight:700">Participant</div>
+            <select id="callLangOther">
+              <option value="es">Spanish</option>
+              <option value="en">English</option>
+              <option value="fr">French</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; border-radius:8px; padding:12px; background:var(--surface)">
+          <div style="font-weight:700">Live Transcript</div>
+          <div id="callTranscript" style="margin-top:8px; min-height:60px; color:var(--muted)">[No transcript yet]</div>
+          <div id="callTranslate" style="margin-top:6px; color:var(--muted)">[Translated mock]</div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button class="btn" id="callStartBtn">Start Call</button>
+          <button class="btn secondary" id="callMuteBtn">Mute</button>
+          <button class="btn secondary" id="callToggleVideoBtn">Video On/Off</button>
+          <button class="btn secondary" id="callEndBtn">End Call</button>
+        </div>
+
+        <div style="margin-top:auto; display:flex; gap:8px;">
+          <button class="btn secondary" id="callBackBtn">Back to Chat</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- Language suggestion banner -->
+<div id="langBanner" class="lang-banner small" style="display:none;">
+  <div id="bannerText">We detected your preferred language: English — enable translations?</div>
+  <div style="margin-left:10px">
+    <button class="btn" id="bannerEnableBtn">Enable</button>
+    <button class="btn secondary" id="bannerLaterBtn">Later</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast">Translation complete ✓</div>
+
+<!-- Call popup (floating) -->
+<div id="floatingCall" class="call-popup" style="display:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div style="font-weight:700">Call — Live (mock)</div>
+    <div class="tiny muted">Demo</div>
+  </div>
+  <div style="font-size:13px;color:var(--muted)">
+    <div>Transcribing: <span id="floatTrans">—</span></div>
+    <div style="margin-top:6px">Translation: <span id="floatTransT">—</span></div>
+  </div>
+  <div class="call-controls">
+    <button class="call-btn" id="floatMute">Mute</button>
+    <button class="call-btn" id="floatVideo">Video</button>
+    <button class="call-btn" id="floatEnd">End</button>
+  </div>
+</div>
+
+<!-- Settings slide-over -->
+<div id="settingsPanel" class="panel-side" aria-hidden="true">
+  <h3>Settings & Preferences</h3>
+  <div class="divider"></div>
+  <div class="row">
+    <div style="flex:1">Default language</div>
+    <select id="settingDefaultLang">
+      <option value="en">English 🇬🇧</option>
+      <option value="es">Spanish 🇪🇸</option>
+      <option value="fr">French 🇫🇷</option>
+    </select>
+  </div>
+  <div class="row" style="margin-top:8px;">
+    <div style="flex:1">Auto-detect</div>
+    <input type="checkbox" id="settingAutoDetect" checked />
+  </div>
+  <div class="row" style="margin-top:8px;">
+    <div style="flex:1">TTS Voice (mock)</div>
+    <select id="settingTTS">
+      <option>Voice 1</option><option>Voice 2</option>
+    </select>
+  </div>
+  <div class="row" style="margin-top:8px;">
+    <div style="flex:1">Theme</div>
+    <button class="btn" id="toggleThemeBtn">Toggle Theme</button>
+  </div>
+  <div style="margin-top:8px;">
+    <label><input type="checkbox" id="privacyOffline" /> Offline translation (mock)</label><br>
+    <label><input type="checkbox" id="privacyHistory" checked /> Save message history (mock)</label>
+  </div>
+
+  <div style="margin-top:12px; display:flex; gap:8px;">
+    <button class="btn" id="saveSettingsBtn">Save</button>
+    <button class="btn secondary" id="closeSettingsBtn">Close</button>
+  </div>
+</div>
+
+<!-- Tutorial bubble -->
+<div id="tutorialBubble" class="bubble">Tip: Toggle translations with the "Toggle Translations" button!</div>
+
+<script>
+/* ---------------------------
+   State & Mock Data
+   --------------------------- */
+const state = {
+  page: 'welcome', // welcome, setup, chat, doc, call
+  theme: 'light',
+  languageEnabled: false,
+  detectedLang: navigator.language ? navigator.language.split('-')[0] : 'en',
+  user: { id: 999, name: 'You', avatar: '🧑', lang: 'en' },
+  chats: [
+    { id: 1, name: 'Sarah Johnson', avatar:'👩‍💼', lang:'en', last:'How are you?' },
+    { id: 2, name: 'Carlos Rodriguez', avatar:'👨‍💻', lang:'es', last:'¿Qué tal?' },
+    { id: 3, name: 'Marie Dubois', avatar:'👩‍🎨', lang:'fr', last:'Bonjour!' },
+    { id: 4, name: 'Hans Müller', avatar:'👨‍🔬', lang:'de', last:'Guten Morgen' },
+  ],
+  currentChatId: 1,
+  messages: {
+    1: [
+      {id:1, from:1, text:'Hello! How are you?', lang:'en', time: Date.now()-3600_000},
+      {id:2, from:999, text:"I'm great — thanks!", lang:'en', time: Date.now()-3500_000}
+    ],
+    2: [
+      {id:1, from:2, text:'¡Hola! ¿Cómo estás?', lang:'es', time: Date.now()-7200_000}
+    ],
+    3: [],
+    4: []
+  },
+  autoDetect: true,
+  showTranslations: true,
+  ttsVoice: 'Voice 1',
+  privacyOffline: false,
+  privacyHistory: true,
+};
+
+/* ---------------------------
+   Utilities: mock translation & highlighting
+   --------------------------- */
+function mockTranslate(text, fromLang='en', toLang='en'){
+  // Very simple mock: reverse text and add language tag or translate common phrases
+  const map = {
+    'hello':'hola','how are you':'¿cómo estás','good morning':'buenos días',
+    'thank you':'gracias','yes':'sí','goodbye':'adiós'
+  };
+  const t = text.toLowerCase().replace(/[^\w\s¿¡?]/g,'');
+  for(const k in map){
+    if(t.includes(k)) return `[${toLang}] ${map[k]}`;
+  }
+  // Reverse words for visible difference
+  return `[${toLang}] ${text.split('').reverse().join('')}`;
+}
+
+function colorForLang(lang){
+  // returns a soft background color per language
+  const colors = {
+    en: 'linear-gradient(90deg,#06b6d4,#3b82f6)',
+    es: 'linear-gradient(90deg,#f97316,#f43f5e)',
+    fr: 'linear-gradient(90deg,#8b5cf6,#06b6d4)',
+    de: 'linear-gradient(90deg,#60a5fa,#34d399)',
+    hi: 'linear-gradient(90deg,#fb7185,#f59e0b)'
+  };
+  return colors[lang] || 'linear-gradient(90deg,#6366f1,#06b6d4)';
+}
+
+/* ---------------------------
+   DOM helpers & renderers
+   --------------------------- */
+function $(id){ return document.getElementById(id); }
+
+function showToast(text, ms=2200){
+  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), ms);
+}
+
+/* Page navigation */
+function showPage(page){
+  state.page = page;
+  const pages = ['welcome','setup','chat','doc','call'];
+  pages.forEach(p=>{
+    const el = $(`page-${p}`);
+    if(!el) return;
+    if(p===page){ el.classList.remove('hidden'); el.classList.add('visible'); }
+    else { el.classList.remove('visible'); el.classList.add('hidden'); }
+  });
+  // show/hide banner & panels accordingly
+  if(page==='chat') {
+    $('langBanner').style.display = state.languageEnabled ? 'none' : 'flex';
+    $('tutorialBubble').classList.add('show'); setTimeout(()=>$('tutorialBubble').classList.remove('show'), 4200);
+  } else {
+    $('tutorialBubble').classList.remove('show');
+  }
+  if(page==='doc') openDocPanel();
+  else closeDocPanel();
+}
+
+/* Render chat list */
+function renderChatList(){
+  const list = $('chatList');
+  list.innerHTML = '';
+  state.chats.forEach(c=>{
+    const item = document.createElement('div');
+    item.className = 'chat-item ' + (c.id===state.currentChatId ? 'active' : '');
+    item.onclick = ()=>{ state.currentChatId = c.id; renderConversation(); renderChatList(); showPage('chat'); };
+    item.innerHTML = `
+      <div class="mini-avatar">${c.avatar}</div>
+      <div class="chat-meta">
+        <div class="chat-name">${c.name}</div>
+        <div class="chat-last">${c.last}</div>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+/* Render conversation messages */
+function renderConversation(){
+  const conv = $('messagesList');
+  conv.innerHTML = '';
+  const msgs = state.messages[state.currentChatId] || [];
+  msgs.forEach(m=>{
+    const isMe = m.from === state.user.id || m.from === 999;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'msg ' + (isMe ? 'me' : 'them');
+    // message bubble
+    const bubble = document.createElement('div');
+    bubble.innerHTML = `<div style="font-weight:600">${isMe ? 'You' : getChatById(m.from).name}</div>
+                        <div style="margin-top:6px">${escapeHtml(m.text)}</div>`;
+    // translation area
+    const trans = document.createElement('div');
+    trans.className = 'translation ' + (isMe ? '' : 'them');
+    if(state.languageEnabled && state.showTranslations){
+      const target = state.user.lang || 'en';
+      trans.textContent = mockTranslate(m.text, m.lang || 'en', target);
+    } else {
+      trans.style.display = 'none';
+    }
+    // language pill & time
+    const meta = document.createElement('div');
+    meta.className = 'meta ' + (isMe ? '' : 'them');
+    const dt = new Date(m.time);
+    meta.innerHTML = `<span class="tiny muted">${dt.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>`;
+
+    wrapper.appendChild(bubble);
+    wrapper.appendChild(trans);
+    wrapper.appendChild(meta);
+
+    // clicking highlight words (demo dynamic highlight)
+    wrapper.addEventListener('click', ()=>{
+      animateHighlight(wrapper);
+      if(state.languageEnabled){
+        trans.style.display = trans.style.display === 'none' ? 'block' : 'none';
+      } else {
+        // show suggestion to enable language
+        showToast('Enable Language Assistance to see translations');
+      }
+    });
+
+    conv.appendChild(wrapper);
+  });
+  // scroll to bottom
+  setTimeout(()=>{ conv.parentElement.scrollTop = conv.parentElement.scrollHeight; }, 60);
+}
+
+/* Smart suggestions */
+function renderSuggestions(){
+  const s = $('smartSuggestions');
+  s.innerHTML = '';
+  const suggestions = ['Sounds good', 'Tell me more', 'Thanks!', 'On it'];
+  suggestions.forEach(p=>{
+    const btn = document.createElement('div');
+    btn.className = 'suggestion';
+    btn.textContent = p;
+    btn.onclick = ()=> sendMessageFromSuggestion(p);
+    s.appendChild(btn);
+  });
+}
+
+/* Document panels (open/close) */
+function openDocPanel(){ /* visual placeholder - page handles it */ }
+function closeDocPanel(){ /* visual placeholder */ }
+
+/* Settings slide-over */
+function toggleSettingsPanel(show){
+  const panel = $('settingsPanel');
+  panel.classList.toggle('show', show);
+}
+
+/* Helpers */
+function getChatById(id){
+  return state.chats.find(c=>c.id===id) || {name:'Unknown', avatar:'👤'};
+}
+function escapeHtml(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+function animateHighlight(el){
+  el.style.boxShadow = '0 12px 40px rgba(59,130,246,0.12)';
+  setTimeout(()=> el.style.boxShadow = '', 700);
+}
+
+/* ---------------------------
+   Actions & interactions
+   --------------------------- */
+
+function startDemoFlow(){
+  // show welcome page
+  showPage('welcome');
+  showBannerIfNeeded();
+  renderChatList();
+  renderSuggestions();
+  renderConversation();
+}
+
+/* Welcome controls */
+$('welcomeEnableBtn').onclick = ()=>{
+  state.languageEnabled = true;
+  showToast('Language Assistance enabled');
+  // go to setup page
+  showPage('setup');
+};
+$('welcomeSkipBtn').onclick = ()=> showPage('setup'); // still show setup so user can change later
+$('guideNextBtn').onclick = ()=> showPage('setup');
+
+$('enableSuggestBtn').onclick = ()=>{
+  state.languageEnabled = true;
+  showToast('Translations enabled (quick)');
+  $('detectedLang').textContent = `${state.detectedLang} (detected)`;
+  showPage('setup');
+};
+$('laterSuggestBtn').onclick = ()=>{ showPage('setup'); }
+
+/* Setup controls */
+$('setupNextBtn').onclick = ()=>{
+  // collect preferences
+  const dl = $('setupDefaultLang').value;
+  state.user.lang = dl;
+  state.autoDetect = $('setupAutoDetect').checked;
+  state.ttsVoice = $('setupTTS').value;
+  showPage('chat'); renderConversation(); renderChatList();
+};
+$('setupBackBtn').onclick = ()=> showPage('welcome');
+
+/* Chat controls */
+$('startFlowBtn').onclick = ()=> showPage('welcome');
+$('settingsBtn').onclick = ()=> toggleSettingsPanel(true);
+
+$('sendBtn').onclick = ()=>{
+  const t = $('composerInput'); const text = t.value.trim();
+  if(!text) return;
+  // push message
+  const chatId = state.currentChatId;
+  const msg = { id: Date.now(), from: state.user.id, text, lang: state.user.lang, time: Date.now() };
+  state.messages[chatId] = state.messages[chatId] || [];
+  state.messages[chatId].push(msg);
+  // update last
+  const chat = getChatById(chatId); chat.last = text;
+  t.value = '';
+  renderConversation(); renderChatList();
+  // mock response with translation behavior
+  setTimeout(()=>mockAutoReply(chatId), 900);
+};
+
+function sendMessageFromSuggestion(text){
+  $('composerInput').value = text;
+  $('sendBtn').click();
+}
+
+/* Mic simulation */
+$('micBtn').onclick = ()=>{
+  // show mock voice input, convert to text
+  const sample = "Voice message: I'll join in 10 minutes";
+  $('composerInput').value = sample;
+  showToast('Voice input captured (mock)');
+};
+
+/* attach/emoji (demo placeholders) */
+$('attachBtn').onclick = ()=>{ $('docUpload').click(); showPage('doc'); };
+$('emojiBtn').onclick = ()=>{
+  const t = $('composerInput'); t.value += ' 😊';
+};
+
+/* toggle translations */
+$('toggleTransBtn').onclick = ()=>{
+  state.showTranslations = !state.showTranslations;
+  renderConversation();
+  showToast(state.showTranslations ? 'Translations shown' : 'Translations hidden');
+};
+
+/* Search chats */
+$('chatSearch').addEventListener('input', (e)=>{
+  const q = e.target.value.toLowerCase();
+  const filtered = state.chats.filter(c => c.name.toLowerCase().includes(q) || c.last.toLowerCase().includes(q));
+  // temporarily render filtered list
+  const list = $('chatList'); list.innerHTML = '';
+  filtered.forEach(c=>{
+    const item = document.createElement('div'); item.className='chat-item' + (c.id===state.currentChatId?' active':'');
+    item.onclick = ()=>{ state.currentChatId = c.id; renderConversation(); renderChatList(); showPage('chat'); };
+    item.innerHTML = `<div class="mini-avatar">${c.avatar}</div><div class="chat-meta"><div class="chat-name">${c.name}</div><div class="chat-last">${c.last}</div></div>`;
+    list.appendChild(item);
+  });
+});
+
+/* Document upload */
+$('docUpload').addEventListener('change', (e)=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const text = reader.result.slice(0,2000);
+    $('docOriginal').textContent = text;
+    // mock translate to user's language
+    const translated = mockTranslate(text, 'auto', state.user.lang || 'en');
+    $('docTranslated').textContent = translated;
+    showToast('Document processed (mock)');
+  };
+  // attempt reading text; for PDF/DOCX this will be binary but it's fine for demo
+  reader.readAsText(f);
+});
+$('docCopyBtn').onclick = ()=>{
+  const t = $('docTranslated').textContent;
+  if(!t) return showToast('Nothing to copy');
+  navigator.clipboard && navigator.clipboard.writeText(t);
+  showToast('Translation copied to clipboard');
+};
+$('docExportBtn').onclick = ()=> showToast('Exported (mock)');
+
+/* navigation from doc page back to chat */
+$('docBackBtn').onclick = ()=> showPage('chat');
+
+/* Call demo */
+$('callBtn').onclick = ()=> { showPage('call'); };
+$('callBackBtn').onclick = ()=> { showPage('chat'); };
+$('callStartBtn').onclick = ()=>{
+  $('callTranscript').textContent = 'Connecting...';
+  $('floatingCall').style.display = 'block';
+  let count=0;
+  const interval = setInterval(()=>{
+    count++;
+    const sample = ['Hello, can you hear me?', 'I can hear you — testing translation', 'Please repeat the last phrase'][count%3];
+    $('callTranscript').textContent = sample;
+    // fill floating display
+    $('floatTrans').textContent = sample;
+    const tr = mockTranslate(sample, 'auto', $('callLangYou').value);
+    $('callTranslate').textContent = tr;
+    $('floatTransT').textContent = tr;
+    if(count>5){ clearInterval(interval); showToast('Call demo finished (mock)'); }
+  }, 1200);
+};
+$('callEndBtn').onclick = ()=> { $('floatingCall').style.display='none'; showPage('chat'); };
+
+/* Floating call controls (bottom) */
+$('floatEnd').onclick = ()=> { $('floatingCall').style.display='none'; showToast('Call ended (mock)'); };
+$('floatMute').onclick = ()=> showToast('Muted (mock)');
+$('floatVideo').onclick = ()=> showToast('Video toggled (mock)');
+
+/* Settings controls */
+$('settingsBtn').onclick = ()=> toggleSettingsPanel(true);
+$('closeSettingsBtn').onclick = ()=> toggleSettingsPanel(false);
+$('toggleThemeBtn').onclick = ()=>{
+  document.documentElement.classList.toggle('dark');
+  state.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+  showToast('Theme updated');
+};
+$('saveSettingsBtn').onclick = ()=>{
+  // grab settings
+  state.user.lang = $('settingDefaultLang').value;
+  state.autoDetect = $('settingAutoDetect').checked;
+  state.ttsVoice = $('settingTTS').value;
+  state.privacyOffline = $('privacyOffline').checked;
+  state.privacyHistory = $('privacyHistory').checked;
+  toggleSettingsPanel(false);
+  renderConversation();
+  renderChatList();
+  showToast('Settings saved (mock)');
+};
+
+/* Banner actions */
+$('bannerEnableBtn').onclick = ()=>{
+  state.languageEnabled = true;
+  $('langBanner').style.display = 'none';
+  showToast('Language Assistance enabled');
+  renderConversation();
+};
+$('bannerLaterBtn').onclick = ()=> { $('langBanner').style.display = 'none'; showToast('Remind later'); };
+
+/* start / quick nav */
+$('welcomeSkipBtn').addEventListener('click', ()=> showPage('setup'));
+
+/* Quick start from sidebar start button */
+$('startFlowBtn').onclick = ()=> showPage('welcome');
+
+/* initial rendering */
+function showBannerIfNeeded(){
+  if(!state.languageEnabled){
+    $('langBanner').style.display = 'flex';
+    $('bannerText').textContent = `We detected your preferred language: ${state.detectedLang} — enable translations?`;
+  } else $('langBanner').style.display = 'none';
+}
+
+/* helper to mock auto reply (with translation) */
+function mockAutoReply(chatId){
+  const replies = [
+    'That sounds great!',
+    'I agree!',
+    'Tell me more.',
+    'Interesting, thanks!',
+    'Could you share details?'
+  ];
+  const r = replies[Math.floor(Math.random()*replies.length)];
+  const from = chatId; // simulate from chat partner
+  const msg = { id: Date.now()+Math.random(), from, text: r, lang: state.chats.find(c=>c.id===chatId)?.lang || 'en', time: Date.now() };
+  state.messages[chatId].push(msg);
+  renderConversation();
+  showAnimatedTranslationComplete();
+}
+
+/* small animated notification when translation completes */
+function showAnimatedTranslationComplete(){
+  const t = $('toast');
+  t.textContent = 'Translation complete ✓';
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 1600);
+}
+
+/* Utility: run initial renders */
+function init(){
+  // initial page
+  showPage('welcome');
+  $('detectedLang').textContent = state.detectedLang;
+  // fill setup defaults
+  $('setupDefaultLang').value = state.user.lang || 'en';
+  // render chat list & conversation
+  renderChatList();
+  renderConversation();
+  renderSuggestions();
+  // show small tutorial bubble for first time
+  setTimeout(()=> $('tutorialBubble').classList.add('show'), 600);
+  setTimeout(()=> $('tutorialBubble').classList.remove('show'), 4500);
+
+  // show language banner after short delay
+  setTimeout(()=> showBannerIfNeeded(), 900);
+}
+
+/* small helper for escape on textareas and form */
+document.addEventListener('keydown', (e)=>{
+  if(e.key==='Escape'){
+    toggleSettingsPanel(false);
+    $('floatingCall').style.display='none';
+  }
+});
+
+init();
+
+</script>
+</body>
+</html>
